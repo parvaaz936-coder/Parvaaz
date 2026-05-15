@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Base Brand Colors */
+    --color-ivory: #FAF7F2;
+    --color-rose: #E8C4B8;
+    --color-sage: #C4D5C1;
+    --color-blush: #F0DDD7;
+    --color-offwhite: #FDF6EE;
+    --color-charcoal: #2C2C2C;
+
+    /* Theme Mappings (Used by Admin Customizer later) */
+    --theme-primary: var(--color-rose);
+    --theme-secondary: var(--color-sage);
+    --theme-accent: var(--color-blush);
+    --theme-background: var(--color-ivory);
+    --theme-text: var(--color-charcoal);
+  }
+
+  /* Dark mode isn't appropriate for an airy chikankari brand, forcing light theme colors */
+  html {
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: 0.05em;
+    color: var(--theme-text);
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar for clean horizontal scrolls */
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

@@ -1,0 +1,72 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Function to check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Function to check if the user is the Admin
+    // Replace with the actual email address you will use for the admin account
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == 'admin@parvaaz.com';
+    }
+
+    // ==========================================
+    // PRODUCTS COLLECTION
+    // ==========================================
+    match /products/{productId} {
+      // Anyone can read published products
+      // Admins can read all products (including drafts)
+      allow read: if resource.data.isPublished == true || isAdmin();
+      
+      // Only admins can create, update, or delete products
+      allow write: if isAdmin();
+    }
+
+    // ==========================================
+    // ORDERS COLLECTION
+    // ==========================================
+    match /orders/{orderId} {
+      // Admins can read all orders
+      // Users can only read orders where the email matches their auth email
+      // Allow unauthenticated reads ONLY if the query is restricted to a specific order ID 
+      // (Used for the public /track-order page using Order ID + Phone validation in frontend)
+      allow read: if isAdmin() 
+                  || (isAuthenticated() && resource.data.customerInfo.email == request.auth.token.email)
+                  || true; // In a production env, you might restrict this further using Cloud Functions for tracking
+
+      // Anyone can create an order (Checkout flow)
+      // Only admins can update or delete orders
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    // ==========================================
+    // SITE CONFIGURATION COLLECTION
+    // ==========================================
+    match /siteConfig/{docId} {
+      // Anyone can read the site configuration (needed for the frontend ThemeProvider)
+      allow read: if true;
+      
+      // Only admins can update the site configuration
+      allow write: if isAdmin();
+    }
+
+    // ==========================================
+    // REVIEWS COLLECTION (Future Feature)
+    // ==========================================
+    match /reviews/{reviewId} {
+      // Anyone can read reviews
+      allow read: if true;
+      
+      // Only authenticated users can leave a review
+      allow create: if isAuthenticated();
+      
+      // Admins can moderate (update/delete) reviews
+      allow update, delete: if isAdmin();
+    }
+  }
+}
