@@ -21,42 +21,81 @@ export default function SiteCustomizer() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
+  const [heroVideoFile, setHeroVideoFile] = useState<File | null>(null);
+  const [storyImageFile, setStoryImageFile] = useState<File | null>(null);
+  const [storyVideoFile, setStoryVideoFile] = useState<File | null>(null);
 
   useEffect(() => {
     const fetchConfig = async () => {
-      const docRef = doc(db, "siteConfig", "global");
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        // Merge with default config to ensure no missing keys if new features are added
-        setConfig({ ...DEFAULT_CONFIG, ...docSnap.data() } as any);
+      try {
+        const docRef = doc(db, "siteConfig", "global");
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          // Merge with default config to ensure no missing keys if new features are added
+          setConfig({ ...DEFAULT_CONFIG, ...docSnap.data() } as any);
+        }
+      } catch (error) {
+        console.error("Failed to fetch site config from Firebase:", error);
+        toast.error("Could not connect to database. Using default configuration.");
+        // We already have DEFAULT_CONFIG in state, so we just proceed
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchConfig();
   }, []);
 
   const handlePublish = async () => {
     setSaving(true);
+    toast.loading("Publishing changes...", { id: "publish" });
     try {
       let finalConfig = { ...config };
 
-      // Upload new Hero Image if selected
+      // Helper to add timeout to promises to avoid infinite hang on offline Firebase
+      const withTimeout = <T,>(promise: Promise<T>, ms: number = 15000) => {
+        return Promise.race([
+          promise,
+          new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Operation timed out. Firebase might not be configured correctly.")), ms))
+        ]);
+      };
+
       if (heroImageFile) {
-        toast.loading("Uploading image...", { id: "upload" });
+        toast.loading("Uploading hero image...", { id: "publish" });
         const storageRef = ref(storage, `site/hero_${Date.now()}_${heroImageFile.name}`);
-        await uploadBytes(storageRef, heroImageFile);
-        const url = await getDownloadURL(storageRef);
-        finalConfig.hero.image = url;
-        toast.success("Image uploaded", { id: "upload" });
+        await withTimeout(uploadBytes(storageRef, heroImageFile));
+        finalConfig.hero.image = await withTimeout(getDownloadURL(storageRef));
+      }
+      if (heroVideoFile) {
+        toast.loading("Uploading hero video...", { id: "publish" });
+        const storageRef = ref(storage, `site/hero_vid_${Date.now()}_${heroVideoFile.name}`);
+        await withTimeout(uploadBytes(storageRef, heroVideoFile), 60000); // 60s timeout for video
+        finalConfig.hero.video = await withTimeout(getDownloadURL(storageRef));
+      }
+      if (storyImageFile) {
+        toast.loading("Uploading story image...", { id: "publish" });
+        const storageRef = ref(storage, `site/story_${Date.now()}_${storyImageFile.name}`);
+        await withTimeout(uploadBytes(storageRef, storyImageFile));
+        finalConfig.ourStory.image = await withTimeout(getDownloadURL(storageRef));
+      }
+      if (storyVideoFile) {
+        toast.loading("Uploading story video...", { id: "publish" });
+        const storageRef = ref(storage, `site/story_vid_${Date.now()}_${storyVideoFile.name}`);
+        await withTimeout(uploadBytes(storageRef, storyVideoFile), 60000);
+        finalConfig.ourStory.video = await withTimeout(getDownloadURL(storageRef));
       }
 
-      await setDoc(doc(db, "siteConfig", "global"), finalConfig);
+      toast.loading("Saving configuration...", { id: "publish" });
+      await withTimeout(setDoc(doc(db, "siteConfig", "global"), finalConfig));
+      
       setConfig(finalConfig);
       setHeroImageFile(null);
-      toast.success("Site appearance updated successfully! Changes are live.");
-    } catch (error) {
+      setHeroVideoFile(null);
+      setStoryImageFile(null);
+      setStoryVideoFile(null);
+      toast.success("Site appearance updated successfully! Changes are live.", { id: "publish" });
+    } catch (error: any) {
       console.error(error);
-      toast.error("Failed to publish changes.");
+      toast.error(error?.message || "Failed to publish changes. Check your Firebase connection.", { id: "publish" });
     } finally {
       setSaving(false);
     }
@@ -97,6 +136,8 @@ export default function SiteCustomizer() {
               { id: "colors", label: "Brand Colors", icon: Palette },
               { id: "typography", label: "Typography", icon: Type },
               { id: "hero", label: "Hero Banner", icon: ImageIcon },
+              { id: "categories", label: "Categories", icon: LayoutTemplate },
+              { id: "story", label: "Our Story", icon: LayoutTemplate },
               { id: "sections", label: "Homepage Sections", icon: LayoutTemplate },
               { id: "announcement", label: "Announcement Bar", icon: Bell },
             ].map(tab => {
@@ -196,24 +237,176 @@ export default function SiteCustomizer() {
                   </div>
                 </div>
                 
-                <div>
-                  <label className="block text-xs uppercase text-text/60 mb-2 mt-4">Hero Background Image</label>
-                  <div className="relative aspect-video w-full border-2 border-dashed border-gray-300 rounded bg-gray-50 flex flex-col items-center justify-center overflow-hidden group">
-                    {(heroImageFile || config.hero.image) ? (
-                      <>
-                        <img src={heroImageFile ? URL.createObjectURL(heroImageFile) : config.hero.image} alt="Hero" className="w-full h-full object-cover opacity-80 group-hover:opacity-50 transition-opacity" />
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span className="bg-white px-4 py-2 text-sm font-medium rounded shadow cursor-pointer">Change Image</span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-center p-6 cursor-pointer">
-                        <ImageIcon className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">Click to upload image</p>
-                      </div>
-                    )}
-                    <input type="file" accept="image/*" onChange={(e) => e.target.files && setHeroImageFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+                <div className="pt-4 border-t border-text/10 mt-4">
+                  <div className="flex items-center gap-6 mb-4">
+                    <label className="block text-xs uppercase text-text/60 font-semibold">Background Media Type:</label>
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="radio" name="mediaType" value="image" checked={config.hero.mediaType === 'image' || !config.hero.mediaType} onChange={() => setConfig(prev => ({...prev, hero: {...prev.hero, mediaType: 'image'}}))} className="accent-primary" /> Image
+                      </label>
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="radio" name="mediaType" value="video" checked={config.hero.mediaType === 'video'} onChange={() => setConfig(prev => ({...prev, hero: {...prev.hero, mediaType: 'video'}}))} className="accent-primary" /> Video
+                      </label>
+                    </div>
                   </div>
+
+                  {config.hero.mediaType === 'video' ? (
+                    <div className="animate-fade-in">
+                      <label className="block text-xs uppercase text-text/60 mb-2">Video MP4 URL or Upload</label>
+                      <input type="text" value={config.hero.video || ""} onChange={e => setConfig(prev => ({...prev, hero: {...prev.hero, video: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary mb-2" placeholder="https://example.com/video.mp4" />
+                      
+                      <div className="relative border-2 border-dashed border-gray-300 rounded p-4 text-center cursor-pointer hover:bg-gray-50 transition-colors">
+                        <p className="text-sm text-primary font-medium">{heroVideoFile ? heroVideoFile.name : "Click to select a video file to upload"}</p>
+                        <input type="file" accept="video/mp4,video/webm" onChange={(e) => e.target.files && setHeroVideoFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+                      </div>
+
+                      <p className="text-xs text-text/50 mt-2">For best performance, upload a compressed .mp4 file under 10MB.</p>
+                      
+                      {(heroVideoFile || config.hero.video) && (
+                        <div className="mt-4 relative aspect-video w-full border border-gray-300 rounded overflow-hidden bg-black">
+                          <video src={heroVideoFile ? URL.createObjectURL(heroVideoFile) : config.hero.video} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="animate-fade-in">
+                      <label className="block text-xs uppercase text-text/60 mb-2">Hero Background Image URL</label>
+                      <input type="text" value={config.hero.image} onChange={e => setConfig(prev => ({...prev, hero: {...prev.hero, image: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary mb-4" placeholder="https://..." />
+                      <div className="relative aspect-video w-full border border-gray-300 rounded bg-gray-50 flex flex-col items-center justify-center overflow-hidden group">
+                        {(heroImageFile || config.hero.image) ? (
+                          <>
+                            <img src={heroImageFile ? URL.createObjectURL(heroImageFile) : config.hero.image} alt="Hero" className="w-full h-full object-cover opacity-80 group-hover:opacity-50 transition-opacity" />
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="bg-white px-4 py-2 text-sm font-medium rounded shadow cursor-pointer">Upload New File</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center p-6 cursor-pointer">
+                            <ImageIcon className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">Click to upload image</p>
+                          </div>
+                        )}
+                        <input type="file" accept="image/*" onChange={(e) => e.target.files && setHeroImageFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+                      </div>
+                      <p className="text-xs text-text/50 mt-2">You can paste an image URL or upload a file.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CATEGORIES TAB */}
+          {activeTab === "categories" && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-xl font-serif border-b border-brand-rose/30 pb-4 mb-6">Featured Categories</h2>
+              <p className="text-sm text-text/60 mb-6">Edit the images and links for the 4 featured categories on the homepage.</p>
+              
+              <div className="space-y-8">
+                {config.featuredCategories?.map((cat, idx) => (
+                  <div key={idx} className="p-4 border border-gray-200 rounded-lg bg-gray-50 flex flex-col md:flex-row gap-6">
+                    <div className="w-full md:w-32 aspect-[3/4] relative rounded overflow-hidden bg-gray-200 shrink-0">
+                      <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex-1 space-y-4">
+                      <div className="flex gap-4">
+                        <div className="flex-1">
+                          <label className="block text-xs uppercase text-text/60 mb-1">Name</label>
+                          <input type="text" value={cat.name} onChange={e => {
+                            const newCats = [...config.featuredCategories];
+                            newCats[idx].name = e.target.value;
+                            setConfig(prev => ({...prev, featuredCategories: newCats}));
+                          }} className="w-full border border-text/20 p-2 text-sm focus:outline-none" />
+                        </div>
+                        <div className="flex-1">
+                          <label className="block text-xs uppercase text-text/60 mb-1">Link (e.g. /shop/kurtas)</label>
+                          <input type="text" value={cat.href} onChange={e => {
+                            const newCats = [...config.featuredCategories];
+                            newCats[idx].href = e.target.value;
+                            setConfig(prev => ({...prev, featuredCategories: newCats}));
+                          }} className="w-full border border-text/20 p-2 text-sm focus:outline-none" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs uppercase text-text/60 mb-1">Image URL</label>
+                        <input type="text" value={cat.image} onChange={e => {
+                            const newCats = [...config.featuredCategories];
+                            newCats[idx].image = e.target.value;
+                            setConfig(prev => ({...prev, featuredCategories: newCats}));
+                          }} className="w-full border border-text/20 p-2 text-sm focus:outline-none" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* OUR STORY TAB */}
+          {activeTab === "story" && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-xl font-serif border-b border-brand-rose/30 pb-4 mb-6">Our Story Settings</h2>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs uppercase text-text/60 mb-2">Headline</label>
+                  <textarea rows={2} value={config.ourStory.headline} onChange={e => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, headline: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary resize-none" />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase text-text/60 mb-2">Body Text</label>
+                  <textarea rows={5} value={config.ourStory.text} onChange={e => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, text: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary" />
+                </div>
+                <div className="pt-4 border-t border-text/10 mt-4">
+                  <div className="flex items-center gap-6 mb-4">
+                    <label className="block text-xs uppercase text-text/60 font-semibold">Story Media Type:</label>
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="radio" name="storyMediaType" value="image" checked={config.ourStory.mediaType === 'image' || !config.ourStory.mediaType} onChange={() => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, mediaType: 'image'}}))} className="accent-primary" /> Image
+                      </label>
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="radio" name="storyMediaType" value="video" checked={config.ourStory.mediaType === 'video'} onChange={() => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, mediaType: 'video'}}))} className="accent-primary" /> Video
+                      </label>
+                    </div>
+                  </div>
+
+                  {config.ourStory.mediaType === 'video' ? (
+                    <div className="animate-fade-in">
+                      <label className="block text-xs uppercase text-text/60 mb-2">Video MP4 URL or Upload</label>
+                      <input type="text" value={config.ourStory.video || ""} onChange={e => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, video: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary mb-2" placeholder="https://example.com/video.mp4" />
+                      
+                      <div className="relative border-2 border-dashed border-gray-300 rounded p-4 text-center cursor-pointer hover:bg-gray-50 transition-colors">
+                        <p className="text-sm text-primary font-medium">{storyVideoFile ? storyVideoFile.name : "Click to select a video file to upload"}</p>
+                        <input type="file" accept="video/mp4,video/webm" onChange={(e) => e.target.files && setStoryVideoFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+                      </div>
+
+                      {(storyVideoFile || config.ourStory.video) && (
+                        <div className="mt-4 relative aspect-[4/5] max-w-sm mx-auto border border-gray-300 rounded overflow-hidden bg-black">
+                          <video src={storyVideoFile ? URL.createObjectURL(storyVideoFile) : config.ourStory.video} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="animate-fade-in">
+                      <label className="block text-xs uppercase text-text/60 mb-2">Story Image URL</label>
+                      <input type="text" value={config.ourStory.image} onChange={e => setConfig(prev => ({...prev, ourStory: {...prev.ourStory, image: e.target.value}}))} className="w-full border border-text/20 p-3 text-sm focus:outline-none focus:border-primary mb-4" placeholder="https://..." />
+                      <div className="relative aspect-[4/5] max-w-sm mx-auto border border-gray-300 rounded bg-gray-50 flex flex-col items-center justify-center overflow-hidden group">
+                        {(storyImageFile || config.ourStory.image) ? (
+                          <>
+                            <img src={storyImageFile ? URL.createObjectURL(storyImageFile) : config.ourStory.image} alt="Story" className="w-full h-full object-cover opacity-80 group-hover:opacity-50 transition-opacity" />
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="bg-white px-4 py-2 text-sm font-medium rounded shadow cursor-pointer">Upload New File</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center p-6">
+                            <ImageIcon className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">Click to upload image</p>
+                          </div>
+                        )}
+                        <input type="file" accept="image/*" onChange={(e) => e.target.files && setStoryImageFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

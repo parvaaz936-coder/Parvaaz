@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore } from "@/lib/store/cartStore";
+import { useThemeConfig } from "@/components/ThemeProvider";
 
 const NAV_LINKS = [
   { name: "Shop All", href: "/shop" },
@@ -27,6 +28,9 @@ export default function Navbar() {
   // Calculate total items in cart (quantities combined)
   const cartItemsCount = items.reduce((total, item) => total + item.quantity, 0);
 
+  // Theme config for announcement bar
+  const { announcement } = useThemeConfig();
+
   useEffect(() => {
     setMounted(true);
     const handleScroll = () => {
@@ -44,9 +48,14 @@ export default function Navbar() {
   return (
     <>
       {/* Announcement Bar */}
-      <div className="bg-primary text-text px-4 py-2 text-center text-xs sm:text-sm font-medium uppercase tracking-widest flex justify-center items-center">
-        <span>Free Shipping on orders above ₹1,999</span>
-      </div>
+      {announcement.show && (
+        <div 
+          className="px-4 py-2 text-center text-xs sm:text-sm font-medium uppercase tracking-widest flex justify-center items-center"
+          style={{ backgroundColor: announcement.bgColor, color: announcement.textColor }}
+        >
+          <span>{announcement.text}</span>
+        </div>
+      )}
 
       {/* Main Navbar */}
       <header

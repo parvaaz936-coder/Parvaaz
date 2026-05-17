@@ -5,10 +5,10 @@ import { Instagram } from "lucide-react";
 import { motion } from "framer-motion";
 
 const igPosts = [
-  "https://images.unsplash.com/photo-1620012253295-c15cb3e7124f?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=600&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1596455607563-ad6193f76b17?q=80&w=600&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?q=80&w=600&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1610030469983-98e550d615ef?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=600&auto=format&fit=crop",
 ];
 
 export default function InstagramGrid() {

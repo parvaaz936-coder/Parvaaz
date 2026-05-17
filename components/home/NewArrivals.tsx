@@ -9,8 +9,8 @@ const newArrivals = [
   { id: "1", name: "Noor Ivory Kurta", price: 2499, slug: "noor-ivory-kurta", image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?q=80&w=800&auto=format&fit=crop" },
   { id: "2", name: "Zoya Dusty Rose Suit", price: 4599, slug: "zoya-dusty-rose-suit", image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?q=80&w=800&auto=format&fit=crop" },
   { id: "3", name: "Inaya Sage Kurta", price: 2299, slug: "inaya-sage-kurta", image: "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?q=80&w=800&auto=format&fit=crop" },
-  { id: "4", name: "Meher Chanderi Dupatta", price: 1299, slug: "meher-chanderi-dupatta", image: "https://images.unsplash.com/photo-1605701460391-4e78292f7bb7?q=80&w=800&auto=format&fit=crop" },
-  { id: "5", name: "Aayat Handcrafted Saree", price: 6999, slug: "aayat-handcrafted-saree", image: "https://images.unsplash.com/photo-1610030469983-98e550d615ef?q=80&w=800&auto=format&fit=crop" },
+  { id: "4", name: "Meher Chanderi Dupatta", price: 1299, slug: "meher-chanderi-dupatta", image: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=800&auto=format&fit=crop" },
+  { id: "5", name: "Aayat Handcrafted Saree", price: 6999, slug: "aayat-handcrafted-saree", image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=800&auto=format&fit=crop" },
 ];
 
 export default function NewArrivals() {

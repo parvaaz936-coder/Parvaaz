@@ -1,21 +1,31 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-ivory: #FAF7F2;
+  --color-brand-rose: #E8C4B8;
+  --color-brand-sage: #C4D5C1;
+  --color-brand-blush: #F0DDD7;
+  --color-brand-offwhite: #FDF6EE;
+  --color-brand-charcoal: #2C2C2C;
+
+  --color-primary: var(--theme-primary);
+  --color-secondary: var(--theme-secondary);
+  --color-accent: var(--theme-accent);
+  --color-background: var(--theme-background);
+  --color-text: var(--theme-text);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-heading), ui-serif, Georgia, serif;
+}
+
 @layer base {
   :root {
-    /* Base Brand Colors */
-    --color-ivory: #FAF7F2;
-    --color-rose: #E8C4B8;
-    --color-sage: #C4D5C1;
-    --color-blush: #F0DDD7;
-    --color-offwhite: #FDF6EE;
-    --color-charcoal: #2C2C2C;
-
-    /* Theme Mappings (Used by Admin Customizer later) */
-    --theme-primary: var(--color-rose);
-    --theme-secondary: var(--color-sage);
-    --theme-accent: var(--color-blush);
-    --theme-background: var(--color-ivory);
-    --theme-text: var(--color-charcoal);
+    /* Base Brand Colors mapped as fallbacks */
+    --theme-primary: var(--color-brand-rose);
+    --theme-secondary: var(--color-brand-sage);
+    --theme-accent: var(--color-brand-blush);
+    --theme-background: var(--color-brand-ivory);
+    --theme-text: var(--color-brand-charcoal);
   }
 
   /* Dark mode isn't appropriate for an airy chikankari brand, forcing light theme colors */

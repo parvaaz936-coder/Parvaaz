@@ -28,8 +28,23 @@ export const DEFAULT_CONFIG = {
     subheadline: "The Artisan Edit",
     ctaText: "Shop the Collection",
     ctaLink: "/shop",
-    image: "https://images.unsplash.com/photo-1583391733958-650bac5bb148?q=80&w=2000&auto=format&fit=crop",
+    mediaType: "image" as "image" | "video",
+    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=2000&auto=format&fit=crop",
+    video: "",
   },
+  ourStory: {
+    headline: "Rooted in heritage,\ndesigned for flight.",
+    text: "Parvaaz, meaning 'flight', embodies the spirit of the modern woman — elegant, free, and grounded in her roots. Each piece is meticulously handcrafted by artisans in Lucknow, carrying forward centuries of traditional Chikankari embroidery upon fabrics that breathe and move with you.",
+    mediaType: "image" as "image" | "video",
+    image: "https://images.unsplash.com/photo-1558171813-4c088753af8f?q=80&w=800&auto=format&fit=crop",
+    video: "",
+  },
+  featuredCategories: [
+    { name: "Kurtas", href: "/shop/kurtas", image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?q=80&w=800&auto=format&fit=crop" },
+    { name: "Suit Sets", href: "/shop/suits", image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800&auto=format&fit=crop" },
+    { name: "Sarees", href: "/shop/sarees", image: "https://images.unsplash.com/photo-1610189013233-0c4516104bc1?q=80&w=800&auto=format&fit=crop" },
+    { name: "Dupattas", href: "/shop/dupattas", image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800&auto=format&fit=crop" },
+  ],
   sections: {
     categories: true,
     newArrivals: true,
@@ -47,26 +62,34 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     // Listen to real-time changes from Firestore
-    const unsub = onSnapshot(doc(db, "siteConfig", "global"), (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data() as typeof DEFAULT_CONFIG;
-        setConfig(data);
-        
-        // Inject CSS Variables dynamically
-        const root = document.documentElement;
-        if (data.colors) {
-          root.style.setProperty("--theme-primary", data.colors.primary);
-          root.style.setProperty("--theme-secondary", data.colors.secondary);
-          root.style.setProperty("--theme-accent", data.colors.accent);
-          root.style.setProperty("--theme-background", data.colors.background);
-          root.style.setProperty("--theme-text", data.colors.text);
+    let unsub = () => {};
+    
+    try {
+      unsub = onSnapshot(doc(db, "siteConfig", "global"), (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data() as typeof DEFAULT_CONFIG;
+          setConfig(data);
+          
+          // Inject CSS Variables dynamically
+          const root = document.documentElement;
+          if (data.colors) {
+            root.style.setProperty("--theme-primary", data.colors.primary);
+            root.style.setProperty("--theme-secondary", data.colors.secondary);
+            root.style.setProperty("--theme-accent", data.colors.accent);
+            root.style.setProperty("--theme-background", data.colors.background);
+            root.style.setProperty("--theme-text", data.colors.text);
+          }
+          if (data.typography) {
+            root.style.setProperty("--font-heading", data.typography.heading);
+            root.style.setProperty("--font-body", data.typography.body);
+          }
         }
-        if (data.typography) {
-          root.style.setProperty("--font-heading", data.typography.heading);
-          root.style.setProperty("--font-body", data.typography.body);
-        }
-      }
-    });
+      }, (error) => {
+        console.error("Firebase onSnapshot error:", error);
+      });
+    } catch (error) {
+      console.error("Failed to setup Firebase listener:", error);
+    }
 
     return () => unsub();
   }, []);
