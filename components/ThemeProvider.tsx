@@ -42,7 +42,7 @@ export const DEFAULT_CONFIG = {
   featuredCategories: [
     { name: "Kurtas", href: "/shop/kurtas", image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?q=80&w=800&auto=format&fit=crop" },
     { name: "Suit Sets", href: "/shop/suits", image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800&auto=format&fit=crop" },
-    { name: "Sarees", href: "/shop/sarees", image: "https://images.unsplash.com/photo-1610189013233-0c4516104bc1?q=80&w=800&auto=format&fit=crop" },
+    { name: "Sarees", href: "/shop/sarees", image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=800&auto=format&fit=crop" },
     { name: "Dupattas", href: "/shop/dupattas", image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800&auto=format&fit=crop" },
   ],
   sections: {
@@ -53,12 +53,14 @@ export const DEFAULT_CONFIG = {
   }
 };
 
-const ThemeContext = createContext(DEFAULT_CONFIG);
+type ThemeConfig = typeof DEFAULT_CONFIG & { ready: boolean };
+
+const ThemeContext = createContext<ThemeConfig>({ ...DEFAULT_CONFIG, ready: false });
 
 export const useThemeConfig = () => useContext(ThemeContext);
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = useState(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<ThemeConfig>({ ...DEFAULT_CONFIG, ready: false });
 
   useEffect(() => {
     // Listen to real-time changes from Firestore
@@ -68,7 +70,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
       unsub = onSnapshot(doc(db, "siteConfig", "global"), (docSnap) => {
         if (docSnap.exists()) {
           const data = docSnap.data() as typeof DEFAULT_CONFIG;
-          setConfig(data);
+          setConfig({ ...data, ready: true });
           
           // Inject CSS Variables dynamically
           const root = document.documentElement;
@@ -94,8 +96,10 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     return () => unsub();
   }, []);
 
+  const value = config;
+
   return (
-    <ThemeContext.Provider value={config}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

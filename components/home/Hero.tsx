@@ -2,35 +2,47 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useThemeConfig } from "@/components/ThemeProvider";
 
 export default function Hero() {
   const config = useThemeConfig();
-  const { hero } = config;
+  const { hero, ready } = config;
 
   return (
-    <section className="relative w-full h-[85vh] flex items-center justify-center overflow-hidden">
+    <section className="relative w-full h-[85vh] flex items-center justify-center overflow-hidden bg-neutral-900">
       <div className="absolute inset-0 z-0">
-        {(hero.mediaType === 'video' && hero.video) ? (
-          <video
-            src={hero.video}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full h-full object-cover object-center"
-          />
-        ) : (
-          <Image
-            src={hero.image}
-            alt={hero.headline}
-            fill
-            priority
-            className="object-cover object-top"
-            sizes="100vw"
-          />
-        )}
+        <AnimatePresence>
+          {ready && (
+            <motion.div
+              key="hero-media"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="absolute inset-0"
+            >
+              {(hero.mediaType === 'video' && hero.video) ? (
+                <video
+                  src={hero.video}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <Image
+                  src={hero.image}
+                  alt={hero.headline}
+                  fill
+                  priority
+                  className="object-cover object-top"
+                  sizes="100vw"
+                />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="absolute inset-0 bg-black/30" /> {/* Slightly darker overlay for better text readability on videos */}
       </div>
 
